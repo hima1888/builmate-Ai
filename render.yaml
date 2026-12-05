@@ -1,0 +1,29 @@
+# Render Blueprint for the BuildMate AI backend (the frontend deploys to Vercel).
+# Render dashboard -> New -> Blueprint -> pick this repo. Secrets marked `sync: false`
+# are asked for in the dashboard and are never stored in this file.
+services:
+  - type: web
+    name: buildmate-api
+    runtime: python
+    rootDir: backend
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='*'
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.7
+      - key: APP_ENV
+        value: production
+      - key: CORS_ORIGINS
+        sync: false # e.g. https://buildmate-ai.vercel.app
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: CLAUDE_MODEL
+        value: claude-opus-5-5

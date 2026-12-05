@@ -1,0 +1,179 @@
+@import "tailwindcss";
+@import "highlight.js/styles/github-dark.css";
+
+/* Lets `dark:` utilities follow the class on <html> rather than the OS setting. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * BuildMate AI design tokens.
+ * The "ink" scale is defined as CSS variables so one set of utility classes works in both
+ * themes: ink-950 is always the page background and ink-50 the strongest text.
+ */
+:root,
+.dark {
+  --ink-950: #0d0f14;
+  --ink-900: #12151c;
+  --ink-850: #171b24;
+  --ink-800: #1d222d;
+  --ink-700: #2a3040;
+  --ink-600: #3a4256;
+  --ink-400: #8a93a8;
+  --ink-300: #b4bccc;
+  --ink-100: #e8ebf2;
+  --ink-50: #ffffff;
+  --shadow-color: 0 0% 0%;
+  color-scheme: dark;
+}
+
+.light {
+  --ink-950: #f7f7f4;
+  --ink-900: #ffffff;
+  --ink-850: #f1f1ed;
+  --ink-800: #e9e9e3;
+  --ink-700: #dcdcd4;
+  --ink-600: #c4c4ba;
+  --ink-400: #6b6f7b;
+  --ink-300: #4a4f5c;
+  --ink-100: #1f2330;
+  --ink-50: #0d0f14;
+  --shadow-color: 220 20% 20%;
+  color-scheme: light;
+}
+
+@theme inline {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --color-ink-950: var(--ink-950);
+  --color-ink-900: var(--ink-900);
+  --color-ink-850: var(--ink-850);
+  --color-ink-800: var(--ink-800);
+  --color-ink-700: var(--ink-700);
+  --color-ink-600: var(--ink-600);
+  --color-ink-400: var(--ink-400);
+  --color-ink-300: var(--ink-300);
+  --color-ink-100: var(--ink-100);
+  --color-ink-50: var(--ink-50);
+}
+
+@theme {
+  /* Brand: "spark" amber → ember */
+  --color-spark-300: #ffd08a;
+  --color-spark-400: #ffb547;
+  --color-spark-500: #ff9a3d;
+  --color-spark-600: #e57f1f;
+  --color-ember-500: #ff7a45;
+
+  /* Code blocks stay dark in both themes. */
+  --color-code-bg: #0f1218;
+  --color-code-bar: #161a22;
+  --color-code-border: #262c3a;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  @apply bg-ink-950 font-sans text-ink-100 antialiased;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+::selection {
+  @apply bg-spark-400/30;
+}
+
+/* Thin, quiet scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ink-700) transparent;
+}
+
+:focus-visible {
+  outline: 2px solid color-mix(in oklab, var(--color-spark-400) 70%, transparent);
+  outline-offset: 2px;
+}
+
+.shadow-soft {
+  box-shadow:
+    0 1px 2px hsl(var(--shadow-color) / 0.08),
+    0 8px 24px -8px hsl(var(--shadow-color) / 0.18);
+}
+
+/* Light accent text needs more contrast on a light page. */
+.light .text-spark-400 {
+  color: var(--color-spark-600);
+}
+
+/* Markdown inside assistant messages */
+.prose-bm {
+  @apply text-[15px] leading-7 text-ink-100;
+  overflow-wrap: anywhere;
+}
+.prose-bm > * + * {
+  @apply mt-4;
+}
+.prose-bm h1,
+.prose-bm h2,
+.prose-bm h3,
+.prose-bm h4 {
+  @apply font-semibold text-ink-50;
+}
+.prose-bm h1 {
+  @apply text-xl;
+}
+.prose-bm h2 {
+  @apply text-lg;
+}
+.prose-bm h3,
+.prose-bm h4 {
+  @apply text-base;
+}
+.prose-bm ul {
+  @apply list-disc space-y-1 pl-6;
+}
+.prose-bm ol {
+  @apply list-decimal space-y-1 pl-6;
+}
+.prose-bm li > ul,
+.prose-bm li > ol {
+  @apply mt-1;
+}
+.prose-bm a {
+  @apply text-spark-500 underline underline-offset-2;
+}
+.prose-bm strong {
+  @apply font-semibold text-ink-50;
+}
+.prose-bm blockquote {
+  @apply border-l-2 border-spark-400/60 pl-4 text-ink-300;
+}
+.prose-bm hr {
+  @apply border-ink-700;
+}
+.prose-bm :not(pre) > code {
+  @apply rounded-md bg-ink-800 px-1.5 py-0.5 font-mono text-[13px] text-spark-600 dark:text-spark-300;
+}
+.prose-bm .table-wrap {
+  @apply overflow-x-auto rounded-xl border border-ink-700;
+}
+.prose-bm table {
+  @apply w-full border-collapse text-sm;
+}
+.prose-bm th,
+.prose-bm td {
+  @apply border-b border-ink-700 px-3 py-2 text-left align-top;
+}
+.prose-bm tr:last-child td {
+  @apply border-b-0;
+}
+.prose-bm th {
+  @apply bg-ink-850 font-semibold text-ink-50;
+}
+.prose-bm pre code.hljs {
+  @apply bg-transparent p-0;
+}
