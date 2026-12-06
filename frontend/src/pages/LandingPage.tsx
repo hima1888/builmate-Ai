@@ -1,10 +1,11 @@
 import { motion } from "motion/react";
-import { ArrowRight, CheckCircle2, Lock, Moon, Sparkles, Sun, Zap } from "lucide-react";
+import { ArrowRight, CheckCircle2, Download, Lock, Moon, Sparkles, Sun, Zap } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { LogoMark, Wordmark } from "@/components/brand/Logo";
 import { useAuth } from "@/features/auth/authContext";
 import { FEATURES } from "@/features/modes";
+import { promptInstall, useCanInstall } from "@/lib/pwa";
 import { applyTheme } from "@/lib/theme";
 
 const STEPS = [
@@ -17,6 +18,7 @@ export function LandingPage() {
   const { session } = useAuth();
   const [light, setLight] = useState(() => document.documentElement.classList.contains("light"));
   const cta = session ? "/dashboard" : "/signup";
+  const canInstall = useCanInstall();
 
   return (
     <div className="h-full overflow-y-auto">
@@ -46,6 +48,16 @@ export function LandingPage() {
             >
               {light ? <Moon className="size-4" /> : <Sun className="size-4" />}
             </button>
+            {canInstall && (
+              <button
+                onClick={() => void promptInstall()}
+                className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-ink-300 transition hover:bg-ink-800 hover:text-ink-50"
+                aria-label="Install app"
+              >
+                <Download className="size-4" />
+                <span className="hidden sm:inline">Install app</span>
+              </button>
+            )}
             {session ? (
               <Link
                 to="/dashboard"
