@@ -9,7 +9,7 @@ from app.models import Roadmap
 from app.repositories import workspace as ws
 from app.schemas.workspace import RoadmapCreate, RoadmapOut, RoadmapSummary, RoadmapWeekUpdate
 from app.services import generation
-from app.services.ai.claude_client import ClaudeError, Usage
+from app.services.ai.ai_client import AIError, Usage
 
 router = APIRouter()
 
@@ -37,7 +37,7 @@ async def create_roadmap(  # type: ignore[no-untyped-def]
             body.focus.strip(),
             usage=usage,
         )
-    except ClaudeError as e:
+    except AIError as e:
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(e)) from e
 
     async with sm() as db:

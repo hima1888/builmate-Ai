@@ -186,7 +186,7 @@ export function LandingPage() {
           <div className="mt-14 grid gap-4 sm:grid-cols-3">
             {[
               { icon: Lock, text: "Private by default: only you can see your chats and files." },
-              { icon: Zap, text: "Streaming answers powered by Claude." },
+              { icon: Zap, text: "Streaming answers powered by Google Gemini." },
               { icon: CheckCircle2, text: "Saved history, projects, quizzes and roadmaps." },
             ].map((x) => (
               <div

@@ -3,7 +3,7 @@ import json
 from fastapi.testclient import TestClient
 
 from app.main import app
-from tests.conftest import USER_A, USER_B, FakeClaude
+from tests.conftest import USER_A, USER_B, FakeAI
 
 client = TestClient(app)
 
@@ -32,7 +32,7 @@ def test_endpoints_require_sign_in() -> None:
     assert client.post("/api/v1/chat/stream", json={"message": "hi"}).status_code == 401
 
 
-def test_new_chat_is_saved_and_listed(as_user, fake_claude: FakeClaude) -> None:  # type: ignore[no-untyped-def]
+def test_new_chat_is_saved_and_listed(as_user, fake_ai: FakeAI) -> None:  # type: ignore[no-untyped-def]
     c = as_user(USER_A)
     r = c.post("/api/v1/chat/stream", json={"message": "Help me plan a robot project"})
     assert r.status_code == 200
@@ -53,14 +53,14 @@ def test_new_chat_is_saved_and_listed(as_user, fake_claude: FakeClaude) -> None:
     ]
 
 
-def test_follow_up_sends_full_history(as_user, fake_claude: FakeClaude) -> None:  # type: ignore[no-untyped-def]
+def test_follow_up_sends_full_history(as_user, fake_ai: FakeAI) -> None:  # type: ignore[no-untyped-def]
     c = as_user(USER_A)
     first = sse_events(c.post("/api/v1/chat/stream", json={"message": "First"}).text)
     conv_id = first[0][1]["conversation_id"]
-    fake_claude.reply = ["Second answer"]
+    fake_ai.reply = ["Second answer"]
     c.post("/api/v1/chat/stream", json={"message": "Second", "conversation_id": conv_id})
 
-    assert fake_claude.calls[-1] == [
+    assert fake_ai.calls[-1] == [
         {"role": "user", "content": "First"},
         {"role": "assistant", "content": "Hello, student!"},
         {"role": "user", "content": "Second"},
@@ -69,7 +69,7 @@ def test_follow_up_sends_full_history(as_user, fake_claude: FakeClaude) -> None:
     assert len(detail["messages"]) == 4
 
 
-def test_users_cannot_see_each_others_chats(as_user, fake_claude: FakeClaude) -> None:  # type: ignore[no-untyped-def]
+def test_users_cannot_see_each_others_chats(as_user, fake_ai: FakeAI) -> None:  # type: ignore[no-untyped-def]
     c = as_user(USER_A)
     conv_id = sse_events(c.post("/api/v1/chat/stream", json={"message": "Mine"}).text)[0][1][
         "conversation_id"
@@ -87,7 +87,7 @@ def test_users_cannot_see_each_others_chats(as_user, fake_claude: FakeClaude) ->
     assert c.get(f"/api/v1/conversations/{conv_id}").status_code == 200
 
 
-def test_rename_and_delete(as_user, fake_claude: FakeClaude) -> None:  # type: ignore[no-untyped-def]
+def test_rename_and_delete(as_user, fake_ai: FakeAI) -> None:  # type: ignore[no-untyped-def]
     c = as_user(USER_A)
     conv_id = sse_events(c.post("/api/v1/chat/stream", json={"message": "Hi"}).text)[0][1][
         "conversation_id"
@@ -101,10 +101,10 @@ def test_rename_and_delete(as_user, fake_claude: FakeClaude) -> None:  # type: i
 
 def test_failed_reply_keeps_user_message(as_user, monkeypatch) -> None:  # type: ignore[no-untyped-def]
     from app.services import chat_service
-    from app.services.ai.claude_client import ClaudeError
+    from app.services.ai.ai_client import AIError
 
     async def failing(_messages, **_kwargs):  # type: ignore[no-untyped-def]
-        raise ClaudeError("AI is down")
+        raise AIError("AI is down")
         yield  # pragma: no cover
 
     monkeypatch.setattr(chat_service, "stream_reply", failing)

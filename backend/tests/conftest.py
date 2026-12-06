@@ -16,7 +16,7 @@ from app.db.base import Base
 from app.db.session import get_sessionmaker
 from app.main import app
 from app.services import chat_service
-from app.services.ai.claude_client import Usage
+from app.services.ai.ai_client import Usage
 from app.services.storage import get_storage
 
 USER_A = AuthUser(id=uuid.UUID("11111111-1111-1111-1111-111111111111"), email="a@example.com")
@@ -36,8 +36,8 @@ def sessionmaker(tmp_path) -> Iterator[async_sessionmaker[AsyncSession]]:  # typ
     asyncio.run(engine.dispose())
 
 
-class FakeClaude:
-    """Replaces the Claude call; records the history and system prompt it was given."""
+class FakeAI:
+    """Replaces the AI call; records the history and system prompt it was given."""
 
     def __init__(self) -> None:
         self.calls: list[list[dict[str, Any]]] = []
@@ -80,8 +80,8 @@ class FakeStorage:
 
 
 @pytest.fixture
-def fake_claude(monkeypatch) -> FakeClaude:  # type: ignore[no-untyped-def]
-    fake = FakeClaude()
+def fake_ai(monkeypatch) -> FakeAI:  # type: ignore[no-untyped-def]
+    fake = FakeAI()
     monkeypatch.setattr(chat_service, "stream_reply", fake)
     return fake
 

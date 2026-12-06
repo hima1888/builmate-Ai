@@ -15,13 +15,12 @@ class Settings(BaseSettings):
     api_v1_prefix: str = "/api/v1"
     cors_origins: Annotated[list[str], NoDecode] = ["http://localhost:5173"]
 
-    # Claude
-    anthropic_api_key: str = ""
-    claude_model: str = "claude-opus-5-5"
-    claude_max_tokens: int = 16000
-    claude_effort: Literal["low", "medium", "high"] = "medium"
-    claude_max_retries: int = 3
-    claude_timeout_seconds: float = 120.0
+    # AI model: Google Gemini (free tier available from Google AI Studio)
+    gemini_api_key: str = ""
+    gemini_model: str = "gemini-3.5-flash-lite"
+    ai_max_output_tokens: int = 8192
+    ai_max_retries: int = 3
+    ai_timeout_seconds: float = 120.0
 
     # Supabase Postgres, e.g. postgresql+asyncpg://postgres.<ref>:<password>@<host>:6543/postgres
     database_url: str = ""

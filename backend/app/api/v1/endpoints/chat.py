@@ -8,7 +8,7 @@ from sse_starlette.sse import EventSourceResponse
 from app.api.deps import CurrentUser, SessionMaker
 from app.core.rate_limit import ChatLimit
 from app.schemas.chat import ChatRequest
-from app.services.ai.claude_client import ClaudeError
+from app.services.ai.ai_client import AIError
 from app.services.chat_service import (
     ChatRequestError,
     ConversationNotFoundError,
@@ -66,7 +66,7 @@ async def chat_stream(
             async for text in stream_and_save(sm, turn):
                 yield {"event": "delta", "data": json.dumps({"text": text})}
             yield {"event": "done", "data": "{}"}
-        except ClaudeError as e:
+        except AIError as e:
             yield {"event": "error", "data": json.dumps({"message": str(e)})}
 
     return EventSourceResponse(events())

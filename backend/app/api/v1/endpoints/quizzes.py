@@ -9,7 +9,7 @@ from app.models import Quiz, QuizQuestion
 from app.repositories import workspace as ws
 from app.schemas.workspace import QuizCreate, QuizOut, QuizQuestionOut, QuizSubmit, QuizSummary
 from app.services import generation
-from app.services.ai.claude_client import ClaudeError, Usage
+from app.services.ai.ai_client import AIError, Usage
 
 router = APIRouter()
 
@@ -61,7 +61,7 @@ async def create_quiz(
                 )
             source_text = f.extracted_text
 
-    # No DB connection is held while Claude works.
+    # No DB connection is held while the AI works.
     usage = Usage()
     try:
         generated = await generation.generate_quiz(
@@ -71,7 +71,7 @@ async def create_quiz(
             source_text=source_text,
             usage=usage,
         )
-    except ClaudeError as e:
+    except AIError as e:
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(e)) from e
 
     async with sm() as db:

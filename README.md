@@ -7,7 +7,7 @@ pairs a ChatGPT-style chat with study tools that know the student's profile, pro
 | -------- | ------------------------------------------------------------------------ |
 | Frontend | React 19, Vite, TypeScript, Tailwind CSS v4, Motion (Framer Motion), Lucide |
 | Backend  | Python 3.11+, FastAPI, Pydantic, SQLAlchemy (async), Alembic, Uvicorn    |
-| AI       | Claude via the official `anthropic` Python SDK, streamed over Server-Sent Events |
+| AI       | Google Gemini (`gemini-3.5-flash-lite`, free tier) via the official `google-genai` Python SDK, streamed over Server-Sent Events |
 | Data     | PostgreSQL on Supabase, Supabase Auth, Supabase Storage                  |
 | Hosting  | Vercel (frontend), Render or any Docker host (backend)                   |
 
@@ -65,7 +65,7 @@ BuildMate-AI/
 │   └── vercel.json
 ├── backend/                 FastAPI app
 │   ├── app/api/v1/          endpoints: me, chat, conversations, projects, files, quizzes, roadmaps
-│   ├── app/services/ai/     Claude client (streaming, retries, structured output) and mode prompts
+│   ├── app/services/ai/     Gemini client (streaming, retries, structured output) and mode prompts
 │   ├── app/services/        chat, generation, file processing, storage
 │   ├── app/models/          SQLAlchemy models
 │   ├── alembic/             database migrations
@@ -83,10 +83,10 @@ Browser (React) ──Supabase Auth (sign-in, JWT)──▶ Supabase
       ▼
 FastAPI ── verifies the JWT ──▶ Postgres (every query filtered by the user's id)
       │                  └───▶ Storage (called *as the user*, private per-user folder)
-      └── ANTHROPIC_API_KEY ──▶ Claude (streamed back to the browser over SSE)
+      └── GEMINI_API_KEY ────▶ Gemini (streamed back to the browser over SSE)
 ```
 
-The Claude API key exists only on the backend. The browser only ever holds the Supabase
+The Gemini API key exists only on the backend. The browser only ever holds the Supabase
 publishable key and the signed-in user's own token.
 
 ---
@@ -98,7 +98,7 @@ placeholders and are ignored by git.
 
 | Variable | File | Where to get it |
 | --- | --- | --- |
-| `ANTHROPIC_API_KEY` | `backend/.env` | [console.anthropic.com](https://console.anthropic.com) → API Keys → Create key |
+| `GEMINI_API_KEY` | `backend/.env` | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) → Create API key (free tier, no card needed) |
 | `SUPABASE_URL` | `backend/.env` | Supabase dashboard → Project Settings → API → Project URL (`https://<ref>.supabase.co`) |
 | `SUPABASE_PUBLISHABLE_KEY` | `backend/.env` | Supabase dashboard → Project Settings → API Keys → **Publishable** key (`sb_publishable_…`) |
 | `DATABASE_URL` | `backend/.env` | Supabase dashboard → **Connect** → *Transaction pooler* URI (port 6543). Change the start from `postgresql://` to `postgresql+asyncpg://` and put in your database password |
@@ -106,7 +106,7 @@ placeholders and are ignored by git.
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | `frontend/.env.local` | Same publishable key as above |
 
 > Never use the Supabase **secret** / `service_role` key anywhere in this project. BuildMate
-> does not need it. Never add the Anthropic key to any `VITE_` variable: those reach the browser.
+> does not need it. Never add the Gemini key to any `VITE_` variable: those reach the browser.
 
 Example `DATABASE_URL` shape (placeholders, not real values):
 `postgresql+asyncpg://postgres.<project-ref>:<db-password>@aws-0-<region>.pooler.supabase.com:6543/postgres`
@@ -180,7 +180,7 @@ no CORS setup is needed and `VITE_API_BASE_URL` stays empty.
 ## 4. Tests and checks
 
 ```powershell
-# backend: 48 tests (SQLite + fake Claude, so they need no credentials), lint
+# backend: 50 tests (SQLite + fake AI, so they need no credentials), lint
 cd backend
 pytest
 ruff check app tests
@@ -221,7 +221,7 @@ Neither `backend/.env` nor `frontend/.env.local` should appear in that list.
 **Render (Blueprint):**
 1. Push the repo to GitHub.
 2. In Render: **New → Blueprint**, pick the repo. `render.yaml` creates the `buildmate-api` web service.
-3. When asked, enter `ANTHROPIC_API_KEY`, `DATABASE_URL`, `SUPABASE_URL`,
+3. When asked, enter `GEMINI_API_KEY`, `DATABASE_URL`, `SUPABASE_URL`,
    `SUPABASE_PUBLISHABLE_KEY` and `CORS_ORIGINS` (your Vercel URL, for example
    `https://buildmate-ai.vercel.app`).
 4. Run the migrations once against your Supabase database from your own machine, with
@@ -283,7 +283,8 @@ All endpoints are under `/api/v1`. Every endpoint except `/health` requires
 
 ## Security
 
-- **Claude key:** backend only, read from the environment. It is never sent to the browser or logged.
+- **Gemini key:** backend only, read from the environment. It is never sent to the browser or logged.
+- **Free tier data use:** Google's free tier may use requests to improve its products. Don't send private personal data through the AI features.
 - **Sign-in:** every API request is checked against the user's Supabase JWT, and every database query is filtered by that user's id.
 - **Database:** Row Level Security is on for every table, and the public `anon` / `authenticated` roles have no table grants. The Supabase Data API therefore can't read the tables, and only the backend can.
 - **Files:**
@@ -302,5 +303,6 @@ All endpoints are under `/api/v1`. Every endpoint except `/health` requires
 | `503` "database is not configured" | `DATABASE_URL` is empty in `backend/.env`. |
 | `401` on every request | `SUPABASE_URL` in `backend/.env` doesn't match the project the frontend signs in to. |
 | File uploads fail with `502` / `503` | Check `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`, and that the `uploads` bucket and its policies exist (see Supabase setup). |
-| AI replies fail with an auth error | `ANTHROPIC_API_KEY` is missing or invalid. |
+| AI replies fail with an auth error | `GEMINI_API_KEY` is missing or invalid. |
+| "free usage limit" message | The Gemini free tier's per-minute or daily limit was reached; wait, or enable billing in Google AI Studio. |
 | Password-reset or Google sign-in lands on the wrong page | Add `/dashboard` and `/reset-password` to Supabase Redirect URLs. |

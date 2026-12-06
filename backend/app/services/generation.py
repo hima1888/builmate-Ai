@@ -1,9 +1,9 @@
-"""Structured generation for quizzes and roadmaps (validated JSON from Claude)."""
+"""Structured generation for quizzes and roadmaps (validated JSON from the AI model)."""
 
 from pydantic import BaseModel
 
-from app.services.ai import claude_client
-from app.services.ai.claude_client import ClaudeError, Usage
+from app.services.ai import ai_client
+from app.services.ai.ai_client import AIError, Usage
 
 # ---------------------------------------------------------------- quiz
 
@@ -46,7 +46,7 @@ async def generate_quiz(
             "\n\nBase the questions only on this study material:\n"
             f"<material>\n{source_text[:100_000]}\n</material>"
         )
-    quiz = await claude_client.generate_structured(
+    quiz = await ai_client.generate_structured(
         prompt, GeneratedQuiz, system=QUIZ_SYSTEM, usage=usage
     )
     valid = [
@@ -55,7 +55,7 @@ async def generate_quiz(
         if len(q.options) >= 2 and 0 <= q.correct_index < len(q.options) and q.question.strip()
     ]
     if not valid:
-        raise ClaudeError("The quiz couldn't be generated. Please try again.")
+        raise AIError("The quiz couldn't be generated. Please try again.")
     quiz.questions = valid[:count]
     return quiz
 
@@ -103,11 +103,11 @@ async def generate_roadmap(
     if focus:
         prompt += f"Extra preferences: {focus}\n"
     prompt += "Create the roadmap with one entry per week, numbered from 1."
-    roadmap = await claude_client.generate_structured(
+    roadmap = await ai_client.generate_structured(
         prompt, GeneratedRoadmap, system=ROADMAP_SYSTEM, usage=usage
     )
     if not roadmap.weeks:
-        raise ClaudeError("The roadmap couldn't be generated. Please try again.")
+        raise AIError("The roadmap couldn't be generated. Please try again.")
     for i, w in enumerate(roadmap.weeks[:weeks], start=1):
         w.week = i
     roadmap.weeks = roadmap.weeks[:weeks]

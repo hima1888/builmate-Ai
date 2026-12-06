@@ -9,7 +9,7 @@ from typing import Any
 import pytest
 
 from app.services import generation
-from app.services.ai import claude_client
+from app.services.ai import ai_client
 from app.services.generation import (
     GeneratedQuestion,
     GeneratedQuiz,
@@ -86,14 +86,14 @@ def chat(c, **body: Any) -> list[tuple[str, Any]]:  # type: ignore[no-untyped-de
 # ---------------------------------------------------------------- modes & personalisation
 
 
-def test_mode_and_profile_shape_the_system_prompt(as_user, fake_claude) -> None:  # type: ignore[no-untyped-def]
+def test_mode_and_profile_shape_the_system_prompt(as_user, fake_ai) -> None:  # type: ignore[no-untyped-def]
     c = as_user(USER_A)
     assert c.put("/api/v1/me/profile", json={"display_name": "Asha", "skills": "Python"}).is_success
     assert c.put("/api/v1/me/settings", json={"explanation_level": "advanced"}).is_success
 
     events = chat(c, message="fix my loop", mode="debug")
     assert events[0][1]["mode"] == "debug"
-    system = fake_claude.systems[-1]
+    system = fake_ai.systems[-1]
     assert "CODE DEBUGGING ASSISTANT" in system
     assert "Asha" in system and "Python" in system and "advanced level" in system
 
@@ -116,10 +116,10 @@ def test_invalid_mode_rejected(as_user) -> None:  # type: ignore[no-untyped-def]
 # ---------------------------------------------------------------- regenerate / edit / search
 
 
-def test_regenerate_replaces_last_reply(as_user, fake_claude) -> None:  # type: ignore[no-untyped-def]
+def test_regenerate_replaces_last_reply(as_user, fake_ai) -> None:  # type: ignore[no-untyped-def]
     c = as_user(USER_A)
     conv_id = chat(c, message="Q1")[0][1]["conversation_id"]
-    fake_claude.reply = ["Second try"]
+    fake_ai.reply = ["Second try"]
     events = chat(c, conversation_id=conv_id, regenerate=True)
     assert len(events[0][1]["removed_message_ids"]) == 1
     msgs = c.get(f"/api/v1/conversations/{conv_id}").json()["messages"]
@@ -127,11 +127,11 @@ def test_regenerate_replaces_last_reply(as_user, fake_claude) -> None:  # type: 
         ("user", "Q1"),
         ("assistant", "Second try"),
     ]
-    # Claude saw only the user turn, not the discarded reply.
-    assert fake_claude.calls[-1] == [{"role": "user", "content": "Q1"}]
+    # The AI saw only the user turn, not the discarded reply.
+    assert fake_ai.calls[-1] == [{"role": "user", "content": "Q1"}]
 
 
-def test_edit_message_truncates_and_resends(as_user, fake_claude) -> None:  # type: ignore[no-untyped-def]
+def test_edit_message_truncates_and_resends(as_user, fake_ai) -> None:  # type: ignore[no-untyped-def]
     c = as_user(USER_A)
     conv_id = chat(c, message="first")[0][1]["conversation_id"]
     chat(c, conversation_id=conv_id, message="second")
@@ -148,7 +148,7 @@ def test_edit_message_truncates_and_resends(as_user, fake_claude) -> None:  # ty
     ]
 
 
-def test_cannot_edit_assistant_or_other_users_message(as_user, fake_claude) -> None:  # type: ignore[no-untyped-def]
+def test_cannot_edit_assistant_or_other_users_message(as_user, fake_ai) -> None:  # type: ignore[no-untyped-def]
     a = as_user(USER_A)
     conv_id = chat(a, message="first")[0][1]["conversation_id"]
     reply_id = a.get(f"/api/v1/conversations/{conv_id}").json()["messages"][1]["id"]
@@ -162,7 +162,7 @@ def test_cannot_edit_assistant_or_other_users_message(as_user, fake_claude) -> N
     assert res.status_code == 404
 
 
-def test_search_conversations_by_title_and_content(as_user, fake_claude) -> None:  # type: ignore[no-untyped-def]
+def test_search_conversations_by_title_and_content(as_user, fake_ai) -> None:  # type: ignore[no-untyped-def]
     c = as_user(USER_A)
     chat(c, message="Binary search trees")
     conv2 = chat(c, message="Help with React")[0][1]["conversation_id"]
@@ -181,7 +181,7 @@ def test_search_conversations_by_title_and_content(as_user, fake_claude) -> None
 # ---------------------------------------------------------------- projects
 
 
-def test_project_crud_and_isolation(as_user, fake_claude) -> None:  # type: ignore[no-untyped-def]
+def test_project_crud_and_isolation(as_user, fake_ai) -> None:  # type: ignore[no-untyped-def]
     a = as_user(USER_A)
     res = a.post(
         "/api/v1/projects",
@@ -192,7 +192,7 @@ def test_project_crud_and_isolation(as_user, fake_claude) -> None:  # type: igno
 
     events = chat(a, message="Plan my sprint", project_id=pid, mode="ideas")
     conv_id = events[0][1]["conversation_id"]
-    assert "Smart Attendance" in fake_claude.systems[-1]
+    assert "Smart Attendance" in fake_ai.systems[-1]
     assert a.get(f"/api/v1/conversations?project_id={pid}").json()[0]["id"] == conv_id
     assert a.get(f"/api/v1/projects/{pid}").json()["conversation_count"] == 1
 
@@ -227,7 +227,7 @@ def test_project_crud_and_isolation(as_user, fake_claude) -> None:  # type: igno
     ],
 )
 def test_upload_document_and_ask_about_it(
-    as_user, fake_claude, storage, name, data, expected_text
+    as_user, fake_ai, storage, name, data, expected_text
 ) -> None:  # type: ignore[no-untyped-def]
     c = as_user(USER_A)
     res = upload(c, name, data)
@@ -237,18 +237,18 @@ def test_upload_document_and_ask_about_it(
     assert any(k.startswith(f"{USER_A.id}/") for k in storage.objects)
 
     chat(c, message="Summarise this", mode="documents", attachment_ids=[f["id"]])
-    content = fake_claude.calls[-1][0]["content"]
+    content = fake_ai.calls[-1][0]["content"]
     assert isinstance(content, list)
     assert expected_text in content[0]["text"] and name in content[0]["text"]
     assert content[-1] == {"type": "text", "text": "Summarise this"}
 
 
-def test_image_attachment_sent_as_image_block(as_user, fake_claude) -> None:  # type: ignore[no-untyped-def]
+def test_image_attachment_sent_as_image_block(as_user, fake_ai) -> None:  # type: ignore[no-untyped-def]
     c = as_user(USER_A)
     f = upload(c, "diagram.png", PNG_1PX).json()
     assert f["kind"] == "image"
     events = chat(c, message="What is this?", attachment_ids=[f["id"]])
-    block = fake_claude.calls[-1][0]["content"][0]
+    block = fake_ai.calls[-1][0]["content"][0]
     assert block["type"] == "image"
     assert block["source"]["media_type"] == "image/png"
     assert base64.b64decode(block["source"]["data"]) == PNG_1PX
@@ -256,7 +256,7 @@ def test_image_attachment_sent_as_image_block(as_user, fake_claude) -> None:  # 
     # Later turns keep a placeholder instead of resending the image.
     conv_id = events[0][1]["conversation_id"]
     chat(c, conversation_id=conv_id, message="And now?")
-    first_turn = fake_claude.calls[-1][0]["content"]
+    first_turn = fake_ai.calls[-1][0]["content"]
     assert first_turn[0] == {"type": "text", "text": "[Earlier image: diagram.png]"}
 
     # Message shows its attachment in the history.
@@ -293,7 +293,7 @@ def test_filename_is_sanitised(as_user, storage) -> None:  # type: ignore[no-unt
     assert all(".." not in k for k in storage.objects)
 
 
-def test_files_are_private(as_user, fake_claude, storage) -> None:  # type: ignore[no-untyped-def]
+def test_files_are_private(as_user, fake_ai, storage) -> None:  # type: ignore[no-untyped-def]
     a = as_user(USER_A)
     fid = upload(a, "secret.txt", b"A's notes").json()["id"]
     assert a.get(f"/api/v1/files/{fid}/content").content == b"A's notes"
@@ -356,7 +356,7 @@ def fake_structured(monkeypatch):  # type: ignore[no-untyped-def]
             ],
         )
 
-    monkeypatch.setattr(claude_client, "generate_structured", fake)
+    monkeypatch.setattr(ai_client, "generate_structured", fake)
     return prompts
 
 
@@ -403,7 +403,7 @@ def test_quiz_from_uploaded_document(as_user, fake_structured) -> None:  # type:
 
 def test_quiz_generation_error_is_reported(as_user, monkeypatch) -> None:  # type: ignore[no-untyped-def]
     async def failing(*_a, **_k):  # type: ignore[no-untyped-def]
-        raise claude_client.ClaudeError("BuildMate is busy right now.")
+        raise ai_client.AIError("BuildMate is busy right now.")
 
     monkeypatch.setattr(generation, "generate_quiz", failing)
     res = as_user(USER_A).post("/api/v1/quizzes", json={"topic": "x" * 5})
@@ -445,7 +445,7 @@ def test_roadmap_input_validation(as_user) -> None:  # type: ignore[no-untyped-d
 # ---------------------------------------------------------------- usage & limits
 
 
-def test_chat_usage_recorded(as_user, fake_claude) -> None:  # type: ignore[no-untyped-def]
+def test_chat_usage_recorded(as_user, fake_ai) -> None:  # type: ignore[no-untyped-def]
     c = as_user(USER_A)
     chat(c, message="hi", mode="code")
     usage = c.get("/api/v1/me/usage").json()
@@ -454,7 +454,7 @@ def test_chat_usage_recorded(as_user, fake_claude) -> None:  # type: ignore[no-u
     assert as_user(USER_B).get("/api/v1/me/usage").json()["total_requests"] == 0
 
 
-def test_rate_limit(as_user, fake_claude, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+def test_rate_limit(as_user, fake_ai, monkeypatch) -> None:  # type: ignore[no-untyped-def]
     from app.core.config import get_settings
 
     monkeypatch.setattr(get_settings(), "rate_limit_chat_per_minute", 2)
@@ -473,7 +473,7 @@ def test_empty_message_rejected(as_user) -> None:  # type: ignore[no-untyped-def
     assert c.post("/api/v1/chat/stream", json={"regenerate": True}).status_code == 422
 
 
-def test_conversation_move_to_project(as_user, fake_claude) -> None:  # type: ignore[no-untyped-def]
+def test_conversation_move_to_project(as_user, fake_ai) -> None:  # type: ignore[no-untyped-def]
     a = as_user(USER_A)
     conv_id = chat(a, message="hi")[0][1]["conversation_id"]
     pid = a.post("/api/v1/projects", json={"title": "P"}).json()["id"]
@@ -488,7 +488,7 @@ def test_conversation_move_to_project(as_user, fake_claude) -> None:  # type: ig
     assert a.get(f"/api/v1/conversations/{conv_id}").json()["project_id"] is None
 
 
-def test_timestamps_carry_utc_offset(as_user, fake_claude) -> None:  # type: ignore[no-untyped-def]
+def test_timestamps_carry_utc_offset(as_user, fake_ai) -> None:  # type: ignore[no-untyped-def]
     # SQLite (like some drivers) returns naive datetimes; the API must still say they're UTC,
     # or browsers would read them as local time.
     c = as_user(USER_A)
@@ -498,3 +498,54 @@ def test_timestamps_carry_utc_offset(as_user, fake_claude) -> None:  # type: ign
     chat(c, message="hi")
     convo = c.get("/api/v1/conversations").json()[0]
     assert convo["updated_at"].endswith(("Z", "+00:00"))
+
+
+def test_messages_convert_to_gemini_contents() -> None:
+    import base64
+
+    from app.services.ai.ai_client import to_contents
+
+    png = b"fake-png-bytes"
+    contents = to_contents(
+        [
+            {
+                "role": "user",
+                "content": [
+                    {
+                        "type": "image",
+                        "source": {
+                            "type": "base64",
+                            "media_type": "image/png",
+                            "data": base64.b64encode(png).decode(),
+                        },
+                    },
+                    {"type": "text", "text": "What is this?"},
+                ],
+            },
+            {"role": "assistant", "content": "A diagram."},
+            {"role": "user", "content": "Explain more"},
+        ]
+    )
+    assert [c.role for c in contents] == ["user", "model", "user"]
+    assert contents[0].parts[0].inline_data.data == png
+    assert contents[0].parts[0].inline_data.mime_type == "image/png"
+    assert contents[0].parts[1].text == "What is this?"
+    assert contents[1].parts[0].text == "A diagram."
+
+
+def test_missing_gemini_key_gives_clear_error(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    import asyncio
+
+    from app.core.config import get_settings
+    from app.services.ai import ai_client
+
+    monkeypatch.setattr(get_settings(), "gemini_api_key", "")
+    ai_client.get_client.cache_clear()
+
+    async def run() -> None:
+        async for _ in ai_client.stream_reply([{"role": "user", "content": "hi"}]):
+            pass
+
+    with pytest.raises(ai_client.AIError, match="GEMINI_API_KEY"):
+        asyncio.run(run())
+    ai_client.get_client.cache_clear()

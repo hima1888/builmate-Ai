@@ -1,4 +1,4 @@
-"""Chat orchestration: load history -> save user message -> stream Claude -> save reply."""
+"""Chat orchestration: load history -> save user message -> stream the AI -> save reply."""
 
 import asyncio
 import base64
@@ -15,7 +15,7 @@ from app.models import Message, Profile, Project, UploadedFile, UserSettings
 from app.repositories import conversations as repo
 from app.repositories import workspace as ws
 from app.schemas.chat import ChatRequest
-from app.services.ai.claude_client import Usage, stream_reply
+from app.services.ai.ai_client import Usage, stream_reply
 from app.services.ai.modes import LENGTH_HINTS, mode_instructions
 from app.services.storage import Storage, StorageError
 
@@ -60,7 +60,7 @@ def _as_blocks(content: Content) -> list[dict[str, Any]]:
 def build_history(
     messages: list[Message], expand: Callable[[Message], Content] | None = None
 ) -> list[dict[str, Any]]:
-    """Recent turns as Claude messages: starts with a user turn, roles alternate."""
+    """Recent turns as AI messages: starts with a user turn, roles alternate."""
     recent = messages[-MAX_HISTORY_MESSAGES:]
     out: list[dict[str, Any]] = []
     for m in recent:
@@ -95,7 +95,7 @@ async def _expander(
     messages: list[Message],
     storage: Storage | None,
 ) -> Callable[[Message], Content]:
-    """Turn stored attachments into Claude content blocks.
+    """Turn stored attachments into AI content blocks.
 
     Documents are inlined as text everywhere. Images are only sent for the latest user message
     (older ones become a short placeholder) to keep requests small.

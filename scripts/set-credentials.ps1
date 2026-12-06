@@ -52,11 +52,11 @@ function Ask([string]$label, [string]$file, [string]$key) {
 
 Write-Host "`nBuildMate AI credentials`n" -ForegroundColor Cyan
 
-# 1. Claude
-$v = Ask "Anthropic API key" $backend "ANTHROPIC_API_KEY"
+# 1. Google Gemini (free key from https://aistudio.google.com/apikey)
+$v = Ask "Gemini API key" $backend "GEMINI_API_KEY"
 if ($v) {
-    if ($v -notlike "sk-ant-*") { Write-Host "  warning: Anthropic keys usually start with sk-ant-" -ForegroundColor Yellow }
-    Set-EnvValue $backend "ANTHROPIC_API_KEY" $v; Write-Host "  saved" -ForegroundColor Green
+    if ($v -notlike "AIza*" -and $v -notlike "AQ.*") { Write-Host "  warning: Gemini keys usually start with AIza" -ForegroundColor Yellow }
+    Set-EnvValue $backend "GEMINI_API_KEY" $v; Write-Host "  saved" -ForegroundColor Green
 }
 
 # 2. Supabase project URL -> backend and frontend
@@ -106,7 +106,7 @@ foreach ($pair in @(@("SUPABASE_URL", "VITE_SUPABASE_URL"), @("SUPABASE_PUBLISHA
 
 Write-Host "`nStatus:" -ForegroundColor Cyan
 foreach ($item in @(
-        @($backend, "ANTHROPIC_API_KEY"), @($backend, "SUPABASE_URL"), @($backend, "SUPABASE_PUBLISHABLE_KEY"),
+        @($backend, "GEMINI_API_KEY"), @($backend, "SUPABASE_URL"), @($backend, "SUPABASE_PUBLISHABLE_KEY"),
         @($backend, "DATABASE_URL"), @($frontend, "VITE_SUPABASE_URL"), @($frontend, "VITE_SUPABASE_PUBLISHABLE_KEY"))) {
     $state = if (Get-EnvValue $item[0] $item[1]) { "SET" } else { "MISSING" }
     $color = if ($state -eq "SET") { "Green" } else { "Red" }
