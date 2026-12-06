@@ -32,3 +32,6 @@ htmlcov/
 
 # Claude Code personal settings (launch.json is shared)
 .claude/settings.local.json
+
+.vercel
+.env*

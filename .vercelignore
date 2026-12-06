@@ -1,0 +1,9 @@
+# Vercel builds only the frontend (project Root Directory = frontend).
+# Upload nothing else, and never local env files or build output.
+/*
+!/frontend
+/frontend/node_modules
+/frontend/dist
+/frontend/.env
+/frontend/.env.local
+/frontend/.env.*.local
